@@ -11,6 +11,7 @@ import { buildReport, fetchAnnouncements } from './lib/report';
 import { handleUpdate, tg } from './lib/telegram';
 import { seedOwner } from './seed';
 import top100 from './data/top100.json';
+import guidesArchive from './data/guides.json';
 
 export interface Ctx {
   env: Env;
@@ -223,6 +224,13 @@ router.get('/api/guides', async (req, { env }) => {
     const g = JSON.parse(r.data);
     return { animeId: r.anime_id, title: g.title ?? null, poster: g.poster ?? null, url: g.url ?? null, total: g.total ?? null, arcs: (g.arcs || []).length, fillers: (g.fillers || []).length, source: r.source, updatedAt: r.updated_at };
   });
+  // Проверенные гайды из архива показываем всегда, даже если их ещё никто не открывал
+  const have = new Set(items.map((i) => i.animeId));
+  for (const [id, g] of Object.entries(guidesArchive as Record<string, any>)) {
+    if (have.has(Number(id))) continue;
+    const a = await getAnime(id).catch(() => null);
+    if (a) items.push({ animeId: a.id, title: a.title, poster: a.poster, url: a.url, total: a.episodes?.count ?? null, arcs: (g.arcs || []).length, fillers: (g.fillers || []).length || (g.order || []).length, source: 'archive', updatedAt: 0 });
+  }
   return json({ items });
 });
 

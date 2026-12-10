@@ -83,7 +83,7 @@ export const useToast = () => useContext(ToastCtx);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [t, setT] = useState<ToastT | null>(null);
-  const timer = useRef<number>();
+  const timer = useRef<number | undefined>(undefined);
   const show = useCallback((x: ToastT | string) => {
     setT(typeof x === 'string' ? { text: x } : x);
     window.clearTimeout(timer.current);

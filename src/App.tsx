@@ -1,3 +1,4 @@
+import type React from 'react';
 import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Header } from './components/Header';
@@ -16,7 +17,7 @@ const Login = lazy(() => import('./pages/Login'));
 const Settings = lazy(() => import('./pages/Settings'));
 
 /** Страница только для вошедших: гостя отправляем на вход и возвращаем обратно. */
-function Private({ children }: { children: JSX.Element }) {
+function Private({ children }: { children: React.ReactElement }) {
   const { user, ready } = useAuth();
   const loc = useLocation();
   if (!ready) return null;
