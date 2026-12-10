@@ -244,7 +244,7 @@ function GuideCard({ anime, episode }: { anime: AnimeFull; episode: number }) {
                 <span style={{ width: 10, height: 10, borderRadius: '50%', flexShrink: 0, background: done ? 'var(--accent)' : now ? '#fff' : '#ffffff40' }} />
                 <span className="grow" style={{ fontWeight: 600, color: hidden ? 'var(--faint)' : undefined }}>{hidden ? `Арка ${i + 1}` : x.name}</span>
                 <span style={{ color: 'var(--muted)', fontSize: 15, whiteSpace: 'nowrap' }}>серии {x.from}–{x.to}</span>
-                <span style={{ width: 250, textAlign: 'right', whiteSpace: 'nowrap', fontSize: 14, fontWeight: 600, color: done ? 'var(--green)' : now ? '#fff' : 'var(--faint)' }}>{tag}</span>
+                <span style={{ width: 260, flexShrink: 0, textAlign: 'right', fontSize: 14, lineHeight: 1.3, fontWeight: 600, color: done ? 'var(--green)' : now ? '#fff' : 'var(--faint)' }}>{tag}</span>
               </div>
             );
           })}

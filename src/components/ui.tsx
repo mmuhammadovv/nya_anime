@@ -35,7 +35,9 @@ export const I = {
 // ---------- Постер с откатом на полноразмерный jpg ----------
 export function Poster({ src, alt, className, style }: { src: string | null | undefined; alt: string; className?: string; style?: React.CSSProperties }) {
   const [s, setS] = useState(src || '');
-  useEffect(() => setS(src || ''), [src]);
+  useEffect(() => {
+    setS(src || '');
+  }, [src]);
   if (!s) return <div className={'poster ' + (className || '')} style={style} role="img" aria-label={alt} />;
   return (
     <img

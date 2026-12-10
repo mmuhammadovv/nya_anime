@@ -67,8 +67,8 @@ export default function Tracker() {
           </div>
         </div>
         <div className="row" style={{ gap: 10 }}>
-          <input className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Найти в списке" aria-label="Найти в списке" style={{ maxWidth: 280, height: 42, borderRadius: 999 }} />
-          <select className="field" value={sort} onChange={(e) => setSort(e.target.value as any)} aria-label="Сортировка" style={{ width: 'auto', height: 42, borderRadius: 999, marginLeft: 'auto' }}>
+          <input className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Найти в списке" aria-label="Найти в списке" style={{ maxWidth: 280, height: 42, padding: '0 16px', borderRadius: 999 }} />
+          <select className="field" value={sort} onChange={(e) => setSort(e.target.value as any)} aria-label="Сортировка" style={{ width: 'auto', height: 42, padding: '0 14px', borderRadius: 999, marginLeft: 'auto' }}>
             <option value="updated">Недавние</option>
             <option value="title">По названию</option>
             <option value="score">По моей оценке</option>
@@ -105,7 +105,8 @@ const EMPTY: Record<Status, string> = {
 function Row({ e, onPlus, onUpdate, onRemove }: { e: Entry; onPlus: () => void; onUpdate: (p: Partial<{ status: Status; score: number | null }>) => void; onRemove: () => void }) {
   const total = e.episodesTotal || e.episodesAired || 0;
   const aired = e.episodesAired ?? total;
-  const fresh = e.status === 'watching' ? aired - e.episode : 0;
+  const ongoing = !e.episodesTotal || aired < e.episodesTotal;
+  const fresh = e.status === 'watching' && ongoing ? aired - e.episode : 0;
   return (
     <article className="card lift" style={{ display: 'grid', gridTemplateColumns: '56px minmax(0, 1fr) 150px 120px auto', gap: 16, alignItems: 'center', padding: 10, borderRadius: 18 }}>
       <Link to={'/anime/' + e.url} className="pz" style={{ borderRadius: 10 }}><Poster src={e.poster} alt="" /></Link>

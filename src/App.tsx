@@ -27,7 +27,9 @@ function Private({ children }: { children: React.ReactElement }) {
 
 export default function App() {
   const loc = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [loc.pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [loc.pathname]);
   return (
     <>
       <Header />

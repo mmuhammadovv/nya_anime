@@ -156,7 +156,7 @@ export default function Catalog() {
           </div>
         </Group>
         {user ? (
-          <button className="row" aria-pressed={f.hide} onClick={() => set('hide_watched', !f.hide)} style={{ gap: 12, border: 0, background: 'none', cursor: 'pointer', padding: 0, fontWeight: 600 }}>
+          <button className="row" aria-pressed={f.hide} onClick={() => set('hide_watched', !f.hide)} style={{ gap: 12, border: 0, background: 'none', cursor: 'pointer', padding: 0, fontWeight: 600, textAlign: 'left' }}>
             <Switch on={f.hide} />Скрыть просмотренные
           </button>
         ) : null}

@@ -224,6 +224,11 @@ router.get('/api/guides', async (req, { env }) => {
     const g = JSON.parse(r.data);
     return { animeId: r.anime_id, title: g.title ?? null, poster: g.poster ?? null, url: g.url ?? null, total: g.total ?? null, arcs: (g.arcs || []).length, fillers: (g.fillers || []).length, source: r.source, updatedAt: r.updated_at };
   });
+  // Старые записи без названия дополняем данными тайтла
+  for (const it of items.filter((i) => !i.title).slice(0, 10)) {
+    const a = await getAnime(it.animeId).catch(() => null);
+    if (a) Object.assign(it, { title: a.title, poster: a.poster, url: a.url });
+  }
   // Проверенные гайды из архива показываем всегда, даже если их ещё никто не открывал
   const have = new Set(items.map((i) => i.animeId));
   for (const [id, g] of Object.entries(guidesArchive as Record<string, any>)) {

@@ -8,8 +8,10 @@ export function epState(e: Entry, sched: SchedMap, nowSec: number) {
   const aired = e.episodesAired ?? e.episodesTotal ?? 0;
   const avail = aired - e.episode;
   if (e.episodesTotal && e.episode >= e.episodesTotal) return { tone: 'wait' as const, text: 'Всё просмотрено' };
-  if (avail >= 2) return { tone: 'news' as const, text: `${avail} ${plural(avail, 'новая серия', 'новые серии', 'новых серий')}` };
-  if (avail === 1) return { tone: 'ok' as const, text: `Можно смотреть ${e.episode + 1}-ю` };
+  // Вышедший целиком тайтл: «новых» серий нет, просто можно продолжать
+  const released = !!e.episodesTotal && aired >= e.episodesTotal;
+  if (avail >= 2 && !released) return { tone: 'news' as const, text: `${avail} ${plural(avail, 'новая серия', 'новые серии', 'новых серий')}` };
+  if (avail >= 1) return { tone: 'ok' as const, text: `Можно смотреть ${e.episode + 1}-ю` };
   const s = sched[e.animeId];
   if (s) return { tone: 'wait' as const, text: `${s.episode}-я через ${countdown(s.next - nowSec)}` };
   return { tone: 'wait' as const, text: 'Ждём новые серии' };
