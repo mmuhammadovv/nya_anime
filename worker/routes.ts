@@ -207,6 +207,16 @@ router.get('/api/anime/:id/guide', async (req, { env, url }, { id }) => {
   return json({ guide: await getGuide(env, a, { rebuild, useAi: !!u }) });
 });
 
+/** Список готовых гайдов: архивные и уже собранные автоматически. */
+router.get('/api/guides', async (req, { env }) => {
+  const rows = (await env.DB.prepare('SELECT anime_id, data, source, updated_at FROM guides ORDER BY updated_at DESC LIMIT 100').all<any>()).results;
+  const items = rows.map((r: any) => {
+    const g = JSON.parse(r.data);
+    return { animeId: r.anime_id, title: g.title ?? null, poster: g.poster ?? null, url: g.url ?? null, total: g.total ?? null, arcs: (g.arcs || []).length, fillers: (g.fillers || []).length, source: r.source, updatedAt: r.updated_at };
+  });
+  return json({ items });
+});
+
 router.put('/api/anime/:id/guide/arcs', async (req, { env }, { id }) => {
   const u = await requireUser(req, env);
   if (!isAdmin(u)) throw new HttpError(403, 'Править арки может только админ');

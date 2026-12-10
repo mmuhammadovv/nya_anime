@@ -61,12 +61,16 @@ export async function getGuide(env: Env, a: AnimeFull, opts: { rebuild?: boolean
       // Порядок просмотра и число серий берём свежими: выходят новые сезоны
       g.order = orderFrom(a, g.order);
       g.total = a.episodes?.count || g.total;
+      Object.assign(g, { title: a.title, url: a.url, poster: a.poster });
       return g;
     }
   }
   const arch = (archive as Record<string, any>)[String(a.id)];
   const g: Guide = {
     animeId: a.id,
+    title: a.title,
+    url: a.url,
+    poster: a.poster,
     total: a.episodes?.count || a.episodes?.aired || null,
     arcs: arch?.arcs || [],
     fillers: arch?.fillers || [],

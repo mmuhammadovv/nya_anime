@@ -114,6 +114,9 @@ export interface Arc {
 
 export interface Guide {
   animeId: number;
+  title?: string;
+  url?: string;
+  poster?: string | null;
   total: number | null;
   arcs: Arc[];
   fillers: { ep: number; kind: 'filler' | 'recap'; note?: string }[];
