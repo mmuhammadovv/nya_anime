@@ -1,0 +1,31 @@
+{
+  // Nya Anime: один Worker отдаёт и API, и собранный фронт из ./dist
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nya-anime",
+  "main": "worker/index.ts",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/tg/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "nya",
+      // Подставь id после `npx wrangler d1 create nya` (см. docs/DEPLOY.md)
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ai": { "binding": "AI" },
+  "triggers": {
+    // Каждые 30 минут: новые серии. По понедельникам в 9:00 по Ташкенту (04:00 UTC): отчёт по анонсам.
+    "crons": ["*/30 * * * *", "0 4 * * 1"]
+  },
+  "vars": {
+    "SITE_URL": "https://nya-anime.workers.dev",
+    "AI_DAILY_LIMIT": "30"
+  },
+  "observability": { "enabled": true }
+}
