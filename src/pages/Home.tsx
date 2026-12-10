@@ -112,7 +112,7 @@ function MyHome() {
               <Link className="link" to="/calendar" style={{ marginLeft: 'auto' }}>Календарь</Link>
             </div>
             {sched.data && !soon.length ? <div className="empty dashed" style={{ padding: 28, fontSize: 15 }}>На этой неделе у твоих тайтлов новых серий нет.</div> : null}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
               {soon.map((s) => (
                 <Link key={s.id + ':' + s.episode} to={'/anime/' + s.url} className="card lift row" style={{ padding: 10, gap: 12, alignItems: 'center' }}>
                   <Poster src={s.poster} alt="" style={{ width: 48, borderRadius: 8, flexShrink: 0 }} />
@@ -130,7 +130,7 @@ function MyHome() {
               <Link className="link" to="/tracker?tab=planned" style={{ marginLeft: 'auto' }}>Все планы</Link>
             </div>
             {planned.data && !planned.data.items.length ? <div className="empty dashed" style={{ padding: 28, fontSize: 15 }}>Планов пока нет. Добавляй из топов и отчётов кнопкой «В планы».</div> : null}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 10 }}>
               {(planned.data?.items || []).slice(0, 5).map((e) => (
                 <Link key={e.animeId} to={'/anime/' + e.url} className="pz" title={e.title} style={{ borderRadius: 12 }}>
                   <Poster src={e.poster} alt={e.title} style={{ borderRadius: 12 }} />
@@ -222,7 +222,7 @@ function GuestHome() {
             <Link className="link" to="/top100" style={{ marginLeft: 'auto' }}>Весь список</Link>
           </div>
           {top.error ? <ErrorBox text={top.error} retry={top.reload} /> : null}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 16 }}>
             {(top.data?.items || Array(6).fill(null)).slice(0, 6).map((t, i) =>
               t ? (
                 <Link key={t.id} to={'/anime/' + t.url} className="col lift" style={{ gap: 10, borderRadius: 16, padding: 0 }}>
@@ -230,7 +230,7 @@ function GuestHome() {
                     <Poster src={t.poster} alt={'Постер «' + t.title + '»'} />
                     <span className="chip white" style={{ position: 'absolute', left: 10, top: 10, height: 28, fontSize: 13 }}>#{t.rank}</span>
                   </div>
-                  <div className="clamp2" style={{ fontWeight: 700, fontSize: 15, padding: '0 4px 8px' }}>{t.title}</div>
+                  <div style={{ padding: '0 4px 8px' }}><div className="clamp2" style={{ fontWeight: 700, fontSize: 15 }}>{t.title}</div></div>
                 </Link>
               ) : <Skeleton key={i} h={300} r={16} />,
             )}
@@ -241,7 +241,7 @@ function GuestHome() {
             <h2 className="h2">Скоро выйдут</h2>
             <Link className="link" to="/calendar" style={{ marginLeft: 'auto' }}>Календарь на неделю</Link>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
             {(sched.data?.items || []).filter((s) => s.next > nowSec).slice(0, 8).map((s) => (
               <Link key={s.id + ':' + s.episode} to={'/anime/' + s.url} className="card lift row" style={{ padding: 10, gap: 12 }}>
                 <Poster src={s.poster} alt="" style={{ width: 48, borderRadius: 8, flexShrink: 0 }} />
