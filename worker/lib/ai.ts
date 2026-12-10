@@ -7,6 +7,7 @@ import { HttpError } from './http';
 import type { UserRow } from './auth';
 import { catalog, recommendations, GENRES } from './yani';
 import top100 from '../data/top100.json';
+import { baseTitle } from './titles';
 
 const CF_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 const CLAUDE_MODEL = 'claude-sonnet-5-5';
@@ -47,7 +48,7 @@ const GENRE_WORDS: [RegExp, string][] = [
   [/комеди|смешн|юмор/i, 'Комедия'], [/детектив|расслед/i, 'Детектив'], [/триллер|напряж/i, 'Триллер'],
   [/фантаст|космос|sci-?fi/i, 'Фантастика'], [/меха|робот/i, 'Меха'], [/повседнев|уютн|спокойн|слайс/i, 'Повседневность'],
   [/романт|любов/i, 'Романтика'], [/спорт/i, 'Спорт'], [/мистик/i, 'Мистика'], [/ужас|хоррор/i, 'Ужасы'],
-  [/психолог/i, 'Психология'], [/исекай|исэкай|другой мир/i, 'Исэкай'], [/истори/i, 'Исторический'], [/школ/i, 'Школьная жизнь'],
+  [/психолог/i, 'Психология'], [/ис[еэ]ка|другой мир|попаданц/i, 'Исэкай'], [/истори/i, 'Исторический'], [/школ/i, 'Школьная жизнь'],
 ];
 
 /** Разбор запроса без ИИ: числа серий, «без фильмов», «без исэкаев», жанры. */
@@ -146,6 +147,7 @@ interface Taste {
   seen: Set<number>;
   dismissed: Set<number>;
   genreWeight: Map<string, number>;
+  likedBases: string[];
 }
 
 export async function loadTaste(env: Env, userId: number): Promise<Taste> {
@@ -174,10 +176,13 @@ export async function loadTaste(env: Env, userId: number): Promise<Taste> {
   }
   // Демографические «жанры» почти ничего не говорят о вкусе
   for (const x of ['Сёнэн', 'Сэйнэн', 'Сёдзё', 'Дзёсэй']) if (w.has(x)) w.set(x, (w.get(x) || 0) * 0.3);
-  return { liked, dropped, seen, dismissed: new Set(dis.map((d: any) => d.anime_id)), genreWeight: w };
+  const likedBases = rows.filter((r: any) => r.status !== 'dropped' && r.status !== 'planned').map((r: any) => baseTitle(r.title)).filter(Boolean);
+  return { liked, dropped, seen, dismissed: new Set(dis.map((d: any) => d.anime_id)), genreWeight: w, likedBases };
 }
 
 const HOOKS = new Map((top100 as any[]).map((t) => [t.id, t.hooks]));
+
+export const isSequel = (t: string) => /\s(?:[2-9]|1\d)(?:\s|$|[:|.])|част[ьи]\s*[2-9]|сезон\s*[2-9]|\b(?:II|III|IV)\b/i.test(t);
 
 function epCount(a: AnimeCard) {
   return a.episodes?.count || a.episodes?.aired || 0;
@@ -215,7 +220,10 @@ export async function candidates(env: Env, rules: Rules, taste: Taste): Promise<
   for (const l of best) reqs.push(recommendations(l.id));
   const all = (await Promise.all(reqs)).flat();
   const seen = new Set<number>();
+  const franchises = new Set<string>();
   const out: AnimeCard[] = [];
+  // Первые сезоны раньше продолжений: в топе одна строка на франшизу
+  all.sort((x, y) => (x.year || 9999) - (y.year || 9999));
   for (const a of all) {
     if (seen.has(a.id) || taste.seen.has(a.id) || taste.dismissed.has(a.id)) continue;
     seen.add(a.id);
@@ -226,6 +234,11 @@ export async function candidates(env: Env, rules: Rules, taste: Taste): Promise<
     if (rules.excludeGenres?.some((g) => a.genres.includes(g))) continue;
     if (rules.excludeMovies && a.kindAlias === 'movie') continue;
     if (rules.hooksFirstEpisode && HOOKS.has(a.id) && HOOKS.get(a.id) !== 'Да') continue;
+    const fr = baseTitle(a.title);
+    if (fr && [...franchises].some((f) => f.startsWith(fr) || fr.startsWith(f))) continue;
+    // Второй сезон без первого не предлагаем, если первый не смотрел
+    if (isSequel(a.title) && !taste.likedBases.some((b) => fr.startsWith(b) || b.startsWith(fr))) continue;
+    if (fr) franchises.add(fr);
     out.push(a);
   }
   return out;
@@ -241,6 +254,12 @@ export function score(a: AnimeCard, taste: Taste, rules: Rules) {
 
 /** Объяснение без ИИ: на какие любимые тайтлы похоже. */
 export function simpleWhy(a: AnimeCard, taste: Taste): string {
+  const fr = baseTitle(a.title);
+  const cont = taste.liked.find((l) => {
+    const b = baseTitle(l.title);
+    return b && (fr.startsWith(b) || b.startsWith(fr));
+  });
+  if (cont) return `Продолжение «${cont.title}», которое тебе понравилось`;
   let best: { t: string; n: number; common: string[] } | null = null;
   for (const l of taste.liked) {
     const common = a.genres.filter((g) => l.genres.includes(g) && !['Сёнэн', 'Сэйнэн'].includes(g));

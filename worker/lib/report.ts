@@ -4,21 +4,9 @@ import type { AnimeCard, Report, ReportItem } from '../../shared/types';
 import { catalog } from './yani';
 import { loadTaste } from './ai';
 import { now } from './http';
+import { baseTitle } from './titles';
 
-/** «Монолог фармацевта 3 | Часть 2» → «монолог фармацевта» */
-export function baseTitle(t: string) {
-  return t
-    .toLowerCase()
-    .replace(/ё/g, 'е')
-    .replace(/\|.*$/, '')
-    .replace(/[:—–-]\s.*$/, '')
-    .replace(/\((?:19|20)\d\d\)/g, '')
-    .replace(/\b(?:сезон|часть|фильм|tv|ova|ona)\b/g, '')
-    .replace(/\s+\d+\s*$/, '')
-    .replace(/[^a-zа-я0-9 ]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
+export { baseTitle };
 
 export function weekKey(t = Date.now()) {
   const d = new Date(t + 5 * 3600e3); // Ташкент
