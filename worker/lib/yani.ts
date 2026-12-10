@@ -1,7 +1,12 @@
 // Клиент к публичному API Yummy Anime (api.yani.tv) с кэшем Cloudflare.
 import type { AnimeCard, AnimeFull, ScheduleItem, ViewingItem } from '../../shared/types';
 
-const API = 'https://api.yani.tv';
+let API = 'https://api.yani.tv';
+
+/** Для локальной разработки: YANI_BASE в .dev.vars */
+export const setYaniBase = (base?: string) => {
+  if (base) API = base.replace(/\/$/, '');
+};
 
 /** Жанры, которых не будет на сайте ни в каком виде (эротика). */
 export const BANNED_GENRES = new Set(['Эротика', 'Хентай']);
@@ -25,9 +30,14 @@ export async function yani<T = any>(path: string, ttl = 3600): Promise<T> {
   return JSON.parse(text).response as T;
 }
 
+const abs = (u: string) => (u.startsWith('//') ? 'https:' + u : u);
+
+/** Постер для карточек: лёгкий webp вместо полноразмерного jpg (фронт откатится на jpg при ошибке). */
+const light = (u: string) => u.replace(/\/posters\/full\/(\d+)\.jpg$/, '/posters/big/$1.webp');
+
 const pick = (p: any, ...keys: string[]) => {
   if (!p) return null;
-  for (const k of keys) if (p[k]) return p[k].startsWith('//') ? 'https:' + p[k] : p[k];
+  for (const k of keys) if (p[k]) return k === 'fullsize' ? abs(p[k]) : light(abs(p[k]));
   return null;
 };
 
