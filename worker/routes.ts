@@ -1,5 +1,5 @@
 import type { Env } from './env';
-import type { Status, Top, TopItem } from '../shared/types';
+import type { AnimeCard, Status, Top, TopItem } from '../shared/types';
 import { STATUS_ORDER } from '../shared/types';
 import { Router, json, body, bad, notFound, HttpError, now, intParam } from './lib/http';
 import { createSession, currentUser, destroySession, hashPassword, randomToken, requireUser, safeEqual, toUser, userById, type UserRow } from './lib/auth';
@@ -167,7 +167,17 @@ router.get('/api/anime/catalog', async (req, { env, url }) => {
   for (const s of sp.getAll('status')) if (['released', 'ongoing', 'announcement'].includes(s)) p.append('status', s);
   for (const k of ['ep_from', 'ep_to', 'from_year', 'to_year']) if (sp.get(k)) p.set(k, String(intParam(sp.get(k), 0, 0, 10000)));
   if (sp.get('min_rating')) p.set('min_rating', String(Math.min(10, Math.max(0, Number(sp.get('min_rating')) || 0))));
-  let items = await catalog(p);
+  // «Цепляет с 1-й серии» — это отметки из Топ-100, отдаём их напрямую
+  let items: AnimeCard[];
+  if (sp.get('hooks') === '1') {
+    const want = sp.getAll('genres').map((g) => GENRES.find((x) => String(x.id) === g)?.title).filter(Boolean) as string[];
+    items = Number(sp.get('offset') || 0) > 0 ? [] : (top100 as any[])
+      .filter((t) => t.hooks === 'Да' && want.every((g) => t.genres.includes(g)))
+      .map((t) => ({
+        id: t.id, url: t.url, title: t.title, poster: t.poster?.startsWith('//') ? 'https:' + t.poster : t.poster, year: t.year, kind: t.type, kindAlias: null,
+        status: null, statusAlias: null, rating: null, genres: t.genres, episodes: null,
+      }));
+  } else items = await catalog(p);
   const u = await currentUser(req, env);
   const mine: Record<number, { status: Status; episode: number }> = {};
   if (u && items.length) {
@@ -176,7 +186,6 @@ router.get('/api/anime/catalog', async (req, { env, url }) => {
     for (const r of rows) mine[r.anime_id] = { status: r.status, episode: r.episode };
   }
   if (sp.get('hide_watched') === '1') items = items.filter((a) => mine[a.id]?.status !== 'completed');
-  if (sp.get('hooks') === '1') items = items.filter((a) => HOOKS.get(a.id) === 'Да');
   return json({ items: items.map((a) => ({ ...a, hooks: HOOKS.get(a.id) ?? null, mine: mine[a.id] ?? null })) });
 });
 
