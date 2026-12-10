@@ -5,7 +5,7 @@ import { Router, json, body, bad, notFound, HttpError, now, intParam } from './l
 import { createSession, currentUser, destroySession, hashPassword, randomToken, requireUser, safeEqual, toUser, userById, type UserRow } from './lib/auth';
 import { getAnime, search, catalog, schedule, GENRES } from './lib/yani';
 import { getEntry, listEntries, toEntry, upsertEntry, entryAsAnime, type EntryRow } from './lib/entries';
-import { buildTop, claudePrompt, takeAiQuota, toItem } from './lib/ai';
+import { buildTop, claudePrompt, loadTaste, takeAiQuota, toItem } from './lib/ai';
 import { getGuide, saveArcs } from './lib/guide';
 import { buildReport, fetchAnnouncements } from './lib/report';
 import { handleUpdate, tg } from './lib/telegram';
@@ -485,6 +485,15 @@ router.post('/api/tops/:id/drop', async (req, { env }, { id }) => {
     env.DB.prepare('INSERT OR REPLACE INTO dismissed (user_id, anime_id, kind, title, poster, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(u.id, b.animeId | 0, 'top', it?.title ?? null, it?.poster ?? null, now()),
   ]);
   return json({ top: toTop(await env.DB.prepare('SELECT * FROM tops WHERE id = ?').bind(r.id).first()) });
+});
+
+/** На что опираются топы: понравившееся (с оценками выше) и брошенное. */
+router.get('/api/taste', async (req, { env }) => {
+  const u = await requireUser(req, env);
+  const t = await loadTaste(env, u.id);
+  const liked = [...t.liked].sort((a, b) => (b.score ?? 7.5) - (a.score ?? 7.5)).map((l) => ({ id: l.id, title: l.title, score: l.score }));
+  const genres = [...t.genreWeight.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([g]) => g);
+  return json({ liked, dropped: t.dropped.length, dismissed: t.dismissed.size, genres });
 });
 
 router.post('/api/tops/claude-prompt', async (req, { env }) => {
