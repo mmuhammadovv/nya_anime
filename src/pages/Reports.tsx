@@ -28,6 +28,15 @@ export default function Reports() {
       if (d === 'track') toast('Добавлено в планы. Напомним в Telegram, когда выйдет.');
     } catch (e: any) { toast(e.message); }
   };
+  const [sending, setSending] = useState(false);
+  const send = async () => {
+    setSending(true);
+    try {
+      const x = await api.post<{ sent: number }>('/api/reports/send');
+      toast(x.sent ? `Отправлено в Telegram: ${x.sent}` : 'Новых анонсов нет, бот так и написал');
+      r.reload();
+    } catch (e: any) { toast(e.message); } finally { setSending(false); }
+  };
   const build = async () => {
     setBuilding(true);
     try { await api.post('/api/reports/build'); setIdx(0); r.reload(); toast('Отчёт собран'); } catch (e: any) { toast(e.message); } finally { setBuilding(false); }
@@ -40,7 +49,10 @@ export default function Reports() {
           <h1 className="h1">Отчёты по анонсам</h1>
           <span className="muted" style={{ fontSize: 16 }}>Каждый понедельник в 9:00. Приходит и в Telegram с кнопками «Отслеживать» и «Пропустить».</span>
         </div>
-        <button className="btn ghost" style={{ marginLeft: 'auto' }} disabled={building} onClick={build}><I.refresh size={16} />{building ? 'Собираю…' : 'Собрать сейчас'}</button>
+        <div className="row" style={{ marginLeft: 'auto', gap: 10 }}>
+          <button className="btn ghost" disabled={building} onClick={build}><I.refresh size={16} />{building ? 'Собираю…' : 'Собрать сейчас'}</button>
+          <button className="btn ghost" disabled={sending} onClick={send}><I.send size={16} />{sending ? 'Отправляю…' : 'Прислать в Telegram'}</button>
+        </div>
       </div>
       {reports.length > 1 ? (
         <div className="seg" role="tablist" aria-label="Недели" style={{ alignSelf: 'flex-start', flexWrap: 'wrap' }}>

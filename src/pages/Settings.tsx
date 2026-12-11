@@ -49,6 +49,7 @@ function Telegram({ user, setUser }: { user: User; setUser: (u: User) => void })
       {user.telegram.linked ? (
         <div className="row" style={{ gap: 12 }}>
           <span className="chip green">Привязан{user.telegram.username ? ' · @' + user.telegram.username : ''}</span>
+          <button className="btn ghost sm" onClick={async () => { try { const x = await api.post<{ sent: number }>('/api/reports/send'); toast(`Отчёт отправлен в Telegram (${x.sent})`); } catch (e: any) { toast(e.message); } }}>Прислать отчёт сейчас</button>
           <button className="btn ghost sm" onClick={unlink}>Отвязать</button>
         </div>
       ) : code ? (

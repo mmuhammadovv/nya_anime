@@ -5,6 +5,7 @@ import { schedule, setYaniBase } from './lib/yani';
 import { notifyEpisode, sendCard, tg } from './lib/telegram';
 import { buildReport, fetchAnnouncements } from './lib/report';
 import type { EntryRow } from './lib/entries';
+import { sendReport } from './lib/notify';
 
 export default {
   async fetch(req: Request, env: Env, exec: ExecutionContext): Promise<Response> {
@@ -83,15 +84,7 @@ export async function weeklyReports(env: Env) {
   const users = (await env.DB.prepare('SELECT id, tg_chat_id, notify_reports FROM users').all<any>()).results;
   for (const u of users) {
     const rep = await buildReport(env, u.id, pool).catch((e) => (console.error('report', u.id, e), null));
-    if (!rep || !u.tg_chat_id || !u.notify_reports || !rep.items.length || !env.TELEGRAM_BOT_TOKEN) continue;
-    const cont = rep.items.filter((i) => i.group === 'continuation').length;
-    await tg(env, 'sendMessage', {
-      chat_id: u.tg_chat_id,
-      text: `Отчёт по анонсам за неделю: ${rep.items.length} тайтлов${cont ? `, из них ${cont} — продолжения того, что ты смотрел` : ''}. Решай по каждому: отслеживать или пропустить.`,
-    });
-    // Не больше 8 карточек за раз, остальное — на сайте
-    for (const it of rep.items.slice(0, 8)) await sendCard(env, u.tg_chat_id, u.id, it).catch(() => null);
-    if (rep.items.length > 8) await tg(env, 'sendMessage', { chat_id: u.tg_chat_id, text: `Ещё ${rep.items.length - 8} — на сайте: ${env.SITE_URL}/reports` });
-    await env.DB.prepare('UPDATE reports SET sent_at = ? WHERE id = ?').bind(now(), rep.id).run();
+    if (!rep || !u.tg_chat_id || !u.notify_reports || !env.TELEGRAM_BOT_TOKEN) continue;
+    await sendReport(env, u.tg_chat_id, u.id, rep).catch((e) => console.error('report send', u.id, e));
   }
 }

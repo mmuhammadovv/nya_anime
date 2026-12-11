@@ -10,6 +10,7 @@ import { getGuide, saveArcs } from './lib/guide';
 import { buildReport, fetchAnnouncements } from './lib/report';
 import { handleUpdate, tg } from './lib/telegram';
 import { seedOwner } from './seed';
+import { sendReport } from './lib/notify';
 import top100 from './data/top100.json';
 import guidesArchive from './data/guides.json';
 
@@ -567,6 +568,16 @@ router.post('/api/reports/build', async (req, { env }) => {
   const u = await requireUser(req, env);
   const pool = await fetchAnnouncements();
   return json({ report: await buildReport(env, u.id, pool) });
+});
+
+/** Собрать отчёт и сразу прислать в Telegram — чтобы не ждать понедельника. */
+router.post('/api/reports/send', async (req, { env }) => {
+  const u = await requireUser(req, env);
+  if (!env.TELEGRAM_BOT_TOKEN) throw bad('Бот не настроен: нет секрета TELEGRAM_BOT_TOKEN');
+  if (!u.tg_chat_id) throw bad('Telegram не привязан. Привяжи его в настройках.');
+  const rep = await buildReport(env, u.id, await fetchAnnouncements());
+  const n = await sendReport(env, u.tg_chat_id, u.id, rep).catch((e) => { throw bad(String(e.message || e)); });
+  return json({ ok: true, sent: n });
 });
 
 router.post('/api/decisions', async (req, { env }) => {
