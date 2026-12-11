@@ -10,4 +10,8 @@ export interface Env {
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_WEBHOOK_SECRET?: string;
   ANTHROPIC_API_KEY?: string;
+  /** Бесплатный ключ Google AI Studio: ИИ для топов и гайдов вместо Workers AI */
+  GEMINI_API_KEY?: string;
+  /** Необязательно: другая модель Gemini */
+  GEMINI_MODEL?: string;
 }

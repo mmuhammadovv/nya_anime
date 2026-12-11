@@ -39,7 +39,14 @@ npx wrangler secret put TELEGRAM_BOT_TOKEN
 npx wrangler secret put TELEGRAM_WEBHOOK_SECRET
 ```
 
-4. Необязательно, позже: ключ Claude API. С ним топы и арки гайдов строит Claude вместо Workers AI.
+4. Бесплатный ключ Gemini из Google AI Studio. С ним топы и арки гайдов строит Gemini, а не Workers AI.
+   Если Gemini не ответит, сайт сам переключится на Workers AI.
+
+```bash
+npx wrangler secret put GEMINI_API_KEY
+```
+
+5. Необязательно, позже: ключ Claude API. С ним топы и арки гайдов строит Claude вместо Workers AI.
 
 ```bash
 npx wrangler secret put ANTHROPIC_API_KEY

@@ -99,8 +99,38 @@ async function askClaude(env: Env, system: string, user: string): Promise<string
   return (j.content || []).map((c: any) => c.text || '').join('');
 }
 
+/** Порядок: Claude (если есть ключ) → Gemini (если есть ключ) → Workers AI. Сбой Gemini не ломает топ. */
 export async function askAI(env: Env, system: string, user: string): Promise<string> {
   if (env.ANTHROPIC_API_KEY) return askClaude(env, system, user);
+  if (env.GEMINI_API_KEY) {
+    try {
+      return await askGemini(env, system, user);
+    } catch (e) {
+      console.log('Gemini недоступен, переключаюсь на Workers AI:', String(e));
+    }
+  }
+  return askWorkersAI(env, system, user);
+}
+
+async function askGemini(env: Env, system: string, user: string): Promise<string> {
+  const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY! },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: system }] },
+      contents: [{ role: 'user', parts: [{ text: user }] }],
+      generationConfig: { temperature: 0.3, maxOutputTokens: 4000 },
+    }),
+  });
+  if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  const j: any = await res.json();
+  const text = (j?.candidates?.[0]?.content?.parts || []).map((p: any) => p.text || '').join('');
+  if (!text) throw new Error('Gemini вернул пустой ответ');
+  return text;
+}
+
+async function askWorkersAI(env: Env, system: string, user: string): Promise<string> {
   const r: any = await env.AI.run(CF_MODEL as any, {
     messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
     max_tokens: 3000,
