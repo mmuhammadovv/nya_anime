@@ -52,6 +52,9 @@ npx wrangler secret put GEMINI_API_KEY
 npx wrangler secret put ANTHROPIC_API_KEY
 ```
 
+5a. Аватарка бота: в @BotFather отправь `/setuserpic`, выбери бота и пришли картинку
+   `public/bot-avatar.png` из папки проекта.
+
 ## 3. Выкладка
 
 ```bash
@@ -100,3 +103,15 @@ npm run dev
 | Архив владельца | `worker/data/` (Топ-100, топы, гайды) |
 | Сайт | `src/` (`pages/`, `components/`, `styles.css`) |
 | Общие типы | `shared/types.ts` |
+
+## Обновление
+
+После `git pull` всегда выполняй обе команды: первая добавляет новые таблицы и поля, если они появились.
+
+```bash
+npm run db:migrate
+```
+
+```bash
+npm run deploy
+```

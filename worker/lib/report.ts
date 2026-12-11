@@ -24,6 +24,8 @@ export async function fetchAnnouncements(): Promise<AnimeCard[]> {
   const fresh = new URLSearchParams({ sort: 'views', sort_forward: 'false', limit: '50', from_year: String(new Date().getUTCFullYear()) });
   fresh.append('status', 'ongoing');
   const [a, b] = await Promise.all([catalog(ann).catch(() => []), catalog(fresh).catch(() => [])]);
+  // Yummy не ответил: не затираем отчёт пустым и не пишем «анонсов нет»
+  if (!a.length && !b.length) throw new Error('Yummy Anime не ответил, попробуй позже');
   const seen = new Set<number>();
   return [...a, ...b].filter((x) => (seen.has(x.id) ? false : (seen.add(x.id), true)));
 }

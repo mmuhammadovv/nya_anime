@@ -566,7 +566,7 @@ router.get('/api/reports', async (req, { env }) => {
 
 router.post('/api/reports/build', async (req, { env }) => {
   const u = await requireUser(req, env);
-  const pool = await fetchAnnouncements();
+  const pool = await fetchAnnouncements().catch((e) => { throw bad(e.message); });
   return json({ report: await buildReport(env, u.id, pool) });
 });
 
@@ -575,7 +575,8 @@ router.post('/api/reports/send', async (req, { env }) => {
   const u = await requireUser(req, env);
   if (!env.TELEGRAM_BOT_TOKEN) throw bad('Бот не настроен: нет секрета TELEGRAM_BOT_TOKEN');
   if (!u.tg_chat_id) throw bad('Telegram не привязан. Привяжи его в настройках.');
-  const rep = await buildReport(env, u.id, await fetchAnnouncements());
+  const pool = await fetchAnnouncements().catch((e) => { throw bad(e.message); });
+  const rep = await buildReport(env, u.id, pool);
   const n = await sendReport(env, u.tg_chat_id, u.id, rep).catch((e) => { throw bad(String(e.message || e)); });
   return json({ ok: true, sent: n });
 });

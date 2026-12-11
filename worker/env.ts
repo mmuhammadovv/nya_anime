@@ -6,6 +6,8 @@ export interface Env {
   AI_DAILY_LIMIT: string;
   /** Только для локальной разработки */
   YANI_BASE?: string;
+  /** Только для локальной проверки бота: поддельный сервер Telegram */
+  TG_BASE?: string;
   /** Секреты: задаются через `wrangler secret put` */
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_WEBHOOK_SECRET?: string;

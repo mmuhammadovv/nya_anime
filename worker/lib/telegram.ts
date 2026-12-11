@@ -7,12 +7,13 @@ import { upsertEntry, entryAsAnime, type EntryRow } from './entries';
 import { now } from './http';
 import { baseTitle } from './report';
 import { plural } from './ai';
+import { reportCallback } from './notify';
 
 type Btn = { text: string; callback_data?: string; url?: string };
 
 export async function tg(env: Env, method: string, payload: Record<string, unknown>) {
   if (!env.TELEGRAM_BOT_TOKEN) return null;
-  const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
+  const res = await fetch(`${env.TG_BASE || 'https://api.telegram.org'}/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload),
@@ -47,7 +48,8 @@ async function historyLine(env: Env, userId: number, title: string, animeId: num
   return 'Смотрел: ' + rel.map((r: any) => `«${r.title}»${r.status === 'completed' ? '' : ` (до ${r.episode}-й)`}`).join(', ');
 }
 
-export async function sendCard(env: Env, chatId: number, userId: number, it: ReportItem) {
+/** Подпись карточки тайтла: что это, почему, что смотрел из франшизы, когда выходит. */
+export async function cardCaption(env: Env, userId: number, it: ReportItem) {
   let extra = '';
   try {
     const a = await getAnime(it.id);
@@ -60,9 +62,15 @@ export async function sendCard(env: Env, chatId: number, userId: number, it: Rep
     /* карточка без доп. строк */
   }
   const hist = it.history || (await historyLine(env, userId, it.title, it.id));
-  const caption =
+  const why = it.why.length > 400 ? it.why.slice(0, 397) + '…' : it.why;
+  return (
     `<b>${esc(it.title)}</b>\n${esc([it.kind, it.year, it.genres.join(', ')].filter(Boolean).join(' · '))}\n\n` +
-    `${esc(it.why)}\n<i>${esc(hist)}</i>${esc(extra)}`;
+    `${esc(why)}\n<i>${esc(hist)}</i>${esc(extra)}`
+  );
+}
+
+export async function sendCard(env: Env, chatId: number, userId: number, it: ReportItem) {
+  const caption = await cardCaption(env, userId, it);
   const kb: Btn[][] = [
     [{ text: '✓ Отслеживать', callback_data: `t:${it.id}` }, { text: 'Пропустить', callback_data: `s:${it.id}` }],
     [{ text: 'Открыть на Yummy Anime', url: yummyLink(it.url) }],
@@ -171,6 +179,7 @@ async function handleCallback(env: Env, cq: any) {
   const user = chatId ? await userByChat(env, chatId) : null;
   const answer = (text: string) => tg(env, 'answerCallbackQuery', { callback_query_id: cq.id, text });
   if (!user) return answer('Аккаунт не привязан');
+  if (String(cq.data || '').startsWith('r:')) return reportCallback(env, cq, user.id, chatId, answer);
   const [act, idStr] = String(cq.data || '').split(':');
   const id = Number(idStr);
   if (!id) return answer('Не понял');
